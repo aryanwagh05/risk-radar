@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0b1018;
+  --foreground: #f7f4ee;
+  --pastel-blue: #bfdcf8;
+  --pastel-mint: #cbe7d7;
+  --pastel-lavender: #d8d0ff;
+  --surface-soft: rgba(255, 255, 255, 0.055);
+  --surface-softer: rgba(255, 255, 255, 0.035);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-forum);
+  --font-serif: var(--font-forum);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  font-family: var(--font-forum, Georgia), Georgia, serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-forum, Georgia), Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: var(--pastel-blue);
+  color: #020617;
+}
+
+.grid > * {
+  min-width: 0;
+}
+
+.landing-orbit-card {
+  transform: translateY(0) rotateX(10deg) rotateY(-18deg);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.font-chat {
+  font-family: var(--font-neuton), Georgia, serif;
+}
+
+.surface-soft {
+  background: var(--surface-soft);
+}
+
+.surface-softer {
+  background: var(--surface-softer);
+}
+
+.pastel-focus {
+  color: var(--pastel-blue);
+}
+
+@keyframes landing-card-scrub {
+  from {
+    transform: translateY(0) rotateX(10deg) rotateY(-18deg);
+  }
+
+  to {
+    transform: translateY(-96px) rotateX(-14deg) rotateY(18deg);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .landing-orbit-card {
+    animation: landing-card-scrub linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 760px;
+  }
+}
