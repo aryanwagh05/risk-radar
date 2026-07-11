@@ -111,6 +111,30 @@ The schema creates:
 
 Do not put a Supabase service-role key in this app. The browser only needs the public anon/publishable key, and row-level security protects user data.
 
+## Security Notes
+
+This app is designed so public clients only receive public keys and never receive provider secrets.
+
+Production hardening included in this repo:
+
+- API routes validate request shape, ticker symbols, and body sizes.
+- AI, quote, history, portfolio refresh, and risk endpoints have simple per-IP rate limits.
+- Outbound provider calls use request timeouts so slow providers cannot hang server work indefinitely.
+- AI prompts are sanitized and bounded before reaching the model provider.
+- Security headers are applied through middleware, including frame blocking, MIME sniffing protection, a restrictive permissions policy, referrer policy, and a Content Security Policy.
+- Supabase tables use row-level security, authenticated-only policies, explicit grants, and owner checks.
+- GitHub Actions run lint, typecheck, tests, build, and CodeQL analysis.
+- Dependabot checks npm and GitHub Actions dependencies weekly.
+
+Before deploying a real production instance, I would also configure:
+
+- provider-side API quotas and billing alerts
+- Supabase Auth redirect allow-list entries for the production domain
+- Supabase leaked-password protection and MFA/passkeys if accounts become important
+- Vercel environment variables scoped by environment
+- uptime/error monitoring
+- a formal market-data license for any paid or customer-facing use
+
 ## Quality Checks
 
 Before pushing changes, I use:
