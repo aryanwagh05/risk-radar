@@ -1,13 +1,16 @@
-import { NextResponse } from "next/server";
 import { getStockQuote } from "@/lib/market-data";
+import { jsonResponse, normalizeTicker, rateLimit } from "@/lib/security";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const ticker = searchParams.get("ticker");
+  const limited = rateLimit(request, { keyPrefix: "quote", limit: 60, windowMs: 60_000 });
+  if (limited) return limited;
 
-  if (!ticker || !/^[A-Za-z.]{1,8}$/.test(ticker)) {
-    return NextResponse.json({ error: "A valid ticker is required." }, { status: 400 });
+  const { searchParams } = new URL(request.url);
+  const ticker = normalizeTicker(searchParams.get("ticker"));
+
+  if (!ticker) {
+    return jsonResponse({ error: "A valid ticker is required." }, { status: 400 });
   }
 
-  return NextResponse.json(await getStockQuote(ticker));
+  return jsonResponse(await getStockQuote(ticker));
 }
