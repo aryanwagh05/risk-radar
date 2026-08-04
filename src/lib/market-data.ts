@@ -1,4 +1,5 @@
 import { getMockHistory, getQuoteFallback } from "./mock-data";
+import { withTimeout } from "./security";
 import type { HistoricalPoint, Holding } from "./types";
 
 const secondsPerDay = 24 * 60 * 60;
@@ -28,10 +29,11 @@ async function getFinnhubQuote(ticker: string) {
   profileUrl.searchParams.set("symbol", ticker.toUpperCase());
   profileUrl.searchParams.set("token", apiKey);
 
+  const timeout = withTimeout(8_000);
   const [quoteResponse, profileResponse] = await Promise.all([
-    fetch(quoteUrl, { next: { revalidate: 60 } }),
-    fetch(profileUrl, { next: { revalidate: 3600 } }),
-  ]);
+    fetch(quoteUrl, { next: { revalidate: 60 }, signal: timeout.signal }),
+    fetch(profileUrl, { next: { revalidate: 3600 }, signal: timeout.signal }),
+  ]).finally(timeout.clear);
   const quote = await quoteResponse.json();
   const profile = profileResponse.ok ? await profileResponse.json() : {};
   const currentPrice = Number(quote.c);
@@ -64,7 +66,8 @@ async function getFinnhubHistory(ticker: string) {
   url.searchParams.set("to", String(to));
   url.searchParams.set("token", apiKey);
 
-  const response = await fetch(url, { next: { revalidate: 3600 } });
+  const timeout = withTimeout(8_000);
+  const response = await fetch(url, { next: { revalidate: 3600 }, signal: timeout.signal }).finally(timeout.clear);
   const data = await response.json();
 
   if (data.s !== "ok" || !Array.isArray(data.t) || !Array.isArray(data.c)) {
@@ -87,9 +90,11 @@ async function getFinnhubHistory(ticker: string) {
 }
 
 async function getYahooChart(ticker: string) {
+  const timeout = withTimeout(8_000);
   const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?range=6mo&interval=1d`, {
     next: { revalidate: 300 },
-  });
+    signal: timeout.signal,
+  }).finally(timeout.clear);
   const data = await response.json();
   const result = data?.chart?.result?.[0];
   const meta = result?.meta;
@@ -129,9 +134,11 @@ async function getYahooChart(ticker: string) {
 }
 
 async function getStooqQuote(ticker: string) {
+  const timeout = withTimeout(8_000);
   const response = await fetch(`https://stooq.com/q/l/?s=${stooqSymbol(ticker)}&f=sd2t2ohlcv&h&e=csv`, {
     next: { revalidate: 300 },
-  });
+    signal: timeout.signal,
+  }).finally(timeout.clear);
   const [quote] = parseCsv(await response.text());
   const close = Number(quote?.Close);
   const open = Number(quote?.Open);
@@ -154,9 +161,11 @@ async function getStooqQuote(ticker: string) {
 }
 
 async function getStooqHistory(ticker: string) {
+  const timeout = withTimeout(8_000);
   const response = await fetch(`https://stooq.com/q/d/l/?s=${stooqSymbol(ticker)}&i=d`, {
     next: { revalidate: 3600 },
-  });
+    signal: timeout.signal,
+  }).finally(timeout.clear);
   const rows = parseCsv(await response.text());
   const points = rows
     .map((row) => ({ date: row.Date, value: Number(row.Close) }))
@@ -201,7 +210,8 @@ export async function getStockQuote(ticker: string) {
     url.searchParams.set("function", "GLOBAL_QUOTE");
     url.searchParams.set("symbol", normalized);
     url.searchParams.set("apikey", apiKey);
-    const response = await fetch(url, { next: { revalidate: 300 } });
+    const timeout = withTimeout(8_000);
+    const response = await fetch(url, { next: { revalidate: 300 }, signal: timeout.signal }).finally(timeout.clear);
     const data = await response.json();
     const quote = data["Global Quote"];
     const price = Number(quote?.["05. price"]);
@@ -254,7 +264,8 @@ export async function getHistoricalSeries(ticker = "SPY") {
     url.searchParams.set("function", "TIME_SERIES_DAILY");
     url.searchParams.set("symbol", ticker.toUpperCase());
     url.searchParams.set("apikey", apiKey);
-    const response = await fetch(url, { next: { revalidate: 3600 } });
+    const timeout = withTimeout(8_000);
+    const response = await fetch(url, { next: { revalidate: 3600 }, signal: timeout.signal }).finally(timeout.clear);
     const data = await response.json();
     const series = data["Time Series (Daily)"] as Record<string, { "4. close": string }> | undefined;
 
